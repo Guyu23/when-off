@@ -371,11 +371,12 @@
         })
         .catch(() => {});
     };
-    if ("requestIdleCallback" in window) {
-      requestIdleCallback(detectRegion, { timeout: 2000 });
-    } else {
-      window.addEventListener("load", detectRegion, { once: true });
-    }
+    const scheduleRegion = () => {
+      if ("requestIdleCallback" in window) requestIdleCallback(detectRegion, { timeout: 2000 });
+      else detectRegion();
+    };
+    if (document.readyState === "complete") scheduleRegion();
+    else window.addEventListener("load", scheduleRegion, { once: true });
   }
 
   if (langMenu && langToggle && langPopover && langOptions.length) {
@@ -461,7 +462,14 @@
       },
       { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
     );
-    reveals.forEach((el) => observer.observe(el));
+    reveals.forEach((el) => {
+      // Content already visible must never wait for scripts or entrance animation.
+      if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add("is-in");
+      else {
+        el.classList.add("reveal-pending");
+        observer.observe(el);
+      }
+    });
     if (typeof reduceMotion.addEventListener === "function") {
       reduceMotion.addEventListener("change", () => {
         if (reduceMotion.matches) showAll();
